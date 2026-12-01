@@ -248,7 +248,7 @@
     Archivio.leggiFile(d.fileId).then(function (b) { if (!b) { A.toast('File non trovato'); return; } fn(d, b); }).catch(function () { A.toast('Non riesco ad aprire il file'); });
   }
   A.ACT.apriOriginale = function (el) {
-    if (A.nativo()) { conFile(el.dataset.id, function (d, b) { A.scarica(d.nome, b); }); return; }   // nell'app Android si apre dal foglio "Condividi / Apri con"
+    if (A.nativo()) { conFile(el.dataset.id, function (d, b) { A.apriFile(d.nome, b, d.mime); }); return; }   // nell'app Android si apre con l'app adatta; se non c'è, si propone di salvarlo o inviarlo
     var w = window.open('', '_blank');
     conFile(el.dataset.id, function (d, b) {
       var u = URL.createObjectURL(b.type ? b : new Blob([b], { type: d.mime }));

@@ -180,13 +180,34 @@ var CA = (function () {
   // app Android (Capacitor): il WebView non scarica i file blob, quindi si passa dal foglio "Condividi" di Android
   A.nativo = function () { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
   function plugin(n) { try { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[n]; } catch (e) { return null; } }
-  function condividi(blob, nome) {
-    var FS = plugin('Filesystem'), SH = plugin('Share');
-    if (!FS || !SH) return Promise.reject(new Error('condivisione non disponibile'));
+  // copia temporanea nella cache dell'app (si cancella a ogni avvio, vedi A.pulisciTemporanei)
+  function inCache(blob, nome) {
+    var FS = plugin('Filesystem');
+    if (!FS) return Promise.reject(new Error('file non disponibili'));
     return new Promise(function (ok, ko) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { ko(r.error); }; r.readAsDataURL(blob); })
-      .then(function (b64) { return FS.writeFile({ path: 'condividi/' + String(nome).replace(/[\\/:*?"<>|]+/g, '-'), data: b64, directory: 'CACHE', recursive: true }); })
-      .then(function (r) { return SH.share({ title: nome, url: r.uri, dialogTitle: 'Salva o invia il file' }); });
+      .then(function (b64) { return FS.writeFile({ path: 'condividi/' + String(nome).replace(/[\\/:*?"<>|]+/g, '-'), data: b64, directory: 'CACHE', recursive: true }); });
   }
+  function condividi(blob, nome) {
+    var SH = plugin('Share');
+    if (!SH) return Promise.reject(new Error('condivisione non disponibile'));
+    return inCache(blob, nome).then(function (r) { return SH.share({ title: nome, url: r.uri, dialogTitle: 'Salva o invia il file' }); });
+  }
+  A.pulisciTemporanei = function () {
+    var FS = plugin('Filesystem');
+    if (A.nativo() && FS) { try { Promise.resolve(FS.rmdir({ path: 'condividi', directory: 'CACHE', recursive: true })).catch(function () {}); } catch (e) { /* no */ } }
+  };
+  var TIPI = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', txt: 'text/plain', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', rtf: 'application/rtf', gif: 'image/gif', tif: 'image/tiff', tiff: 'image/tiff', heif: 'image/heif', html: 'text/html', eml: 'message/rfc822', zip: 'application/zip' };
+  // apre il file con l'app adatta (visualizzatore PDF, galleria…); se non c'è, propone di salvarlo o inviarlo
+  A.apriFile = function (nome, blob, mime) {
+    var AP = plugin('ApriCartella');
+    if (!A.nativo() || !AP || typeof AP.apriFile !== 'function') { A.scarica(nome, blob); return; }
+    var est = String(nome).split('.').pop().toLowerCase();
+    var tipo = (mime && mime !== 'application/octet-stream' && mime) || blob.type || TIPI[est] || '*/*';
+    inCache(blob, nome).then(function (r) { return AP.apriFile({ uri: r.uri, mime: tipo }); }).catch(function (e) {
+      A.toast('Nessuna app sul telefono può aprire questo file: puoi salvarlo o inviarlo.', 5000);
+      A.scarica(nome, blob);
+    });
+  };
   function scaricaWeb(blob, nome) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();

@@ -1,9 +1,10 @@
 {
-  "version": "2.1.4",
-  "date": "28/11/2026",
+  "version": "2.1.5",
+  "date": "30/11/2026",
   "notes": [
+    "App Android: «Apri l'originale» apre il documento con l'app adatta (PDF, foto…) invece del pannello Condividi; se nessuna app lo apre, propone di salvarlo o inviarlo",
+    "Le copie temporanee dei documenti aperti vengono cancellate a ogni avvio dell'app",
     "App Android: pulsante «Apri la cartella nei File» per raggiungere subito Documenti/Cartellina",
-    "L'avviso «Aggiornamento disponibile» compare anche nell'app Android e porta al download della versione nuova",
-    "App Android: la cartella Documenti/Cartellina si crea da sola e tiene una copia di dati e documenti"
+    "L'avviso «Aggiornamento disponibile» compare anche nell'app Android e porta al download della versione nuova"
   ]
 }

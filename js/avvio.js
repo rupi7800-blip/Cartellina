@@ -56,7 +56,7 @@
       A.pulisci();
       A.save();
       A.applicaAspetto();
-      A.pronto = true;
+      A.pronto = true; if (A.pulisciTemporanei) A.pulisciTemporanei();
       document.body.classList.remove('caricamento');
       gestisciParametri();
       A.route();
